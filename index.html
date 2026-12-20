@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VILLE 3D</title>
+<style>body{margin:0;overflow:hidden;font:14px system-ui;color:white}#hud{position:fixed;top:12px;left:12px;background:#101827dd;padding:12px;border-radius:10px;z-index:2}button{padding:7px 10px;border:0;border-radius:6px;background:#2563eb;color:white}</style></head>
+<body><div id="hud"><b>VILLE 3D — Prototype</b><p>ZQSD/WASD : bouger · Souris : regarder · Maj : courir · E : interagir</p><button id="cam">Caméra : 3e personne</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9e8);scene.fog=new THREE.Fog(0x86b9e8,90,260);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x596044,2));const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-30,60,30);sun.castShadow=true;scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+function box(x,y,z,w,h,d,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cyl(x,y,z,r1,r2,h,c,n=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),material(c));o.position.set(x,y,z);scene.add(o);return o}
+box(0,-.7,0,300,1,300,0x5d9849);box(0,-.1,0,16,.2,240,0x343a40);
+for(let z=-110;z<120;z+=10){box(0,.02,z,.2,.04,4,0xe5d9b8);for(let s of [-1,1]){box(s*24,8+(z%3)*1.5,z,9,16+(Math.abs(z)%20),9,0x9baeb7);}}
+for(let i=0;i<36;i++){let x=-55-Math.random()*55,z=-100+Math.random()*200;cyl(x,1,z,.25,.35,2,0x65452c);const crown=new THREE.Mesh(new THREE.SphereGeometry(2,10,8),material(0x3f7b42));crown.position.set(x,3,z);scene.add(crown)}
+function monument(x,z,type){const m=material(0xc5b393);if(type==='tour'){for(let a=0;a<4;a++)cyl(x+(a%2?2:-2),8,z+(a>1?2:-2),.12,.22,16,0x554b3c);for(let y of [2,6,11,15])box(x,y,z, y===2?5:3,.2,y===2?5:3,0x554b3c)}else if(type==='arc'){box(x-3,4,z,1.3,8,5,0xc5b393);box(x+3,4,z,1.3,8,5,0xc5b393);box(x,8,z,7,1.2,5,0xc5b393);box(x,1,z,7,1,5,0xc5b393)}else{for(let i=0;i<20;i++){let a=i*Math.PI/10;box(x+Math.cos(a)*6,2,z+Math.sin(a)*6,1.4,4,1.4,0xbca987)}}}
+monument(0,-90,'tour');monument(22,-82,'arc');monument(-20,-70,'colisee');
+function house(x,z){box(x,2,z,8,4,7,0xd7c5a5);let r=new THREE.Mesh(new THREE.ConeGeometry(6,3,4),material(0x594a42));r.position.set(x,5,z);r.rotation.y=Math.PI/4;scene.add(r);box(x,1,z+3.6,1,2,.15,0x6c4a34)}
+for(let i=0;i<10;i++)house(-45-(i%3)*12,-60+Math.floor(i/3)*35);
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,15);
+function p(g,c,x,y,z){const o=new THREE.Mesh(g,material(c));o.position.set(x,y,z);player.add(o)}
+p(new THREE.BoxGeometry(.8,1.1,.4),0x1b2230,0,1.5,0);p(new THREE.SphereGeometry(.38,12,10),0xd6a47d,0,2.35,0);p(new THREE.SphereGeometry(.4,12,8),0x92979d,0,2.6,0);
+for(let x of [-.22,.22]){p(new THREE.BoxGeometry(.3,.9,.35),0x151923,x, .5,0);p(new THREE.BoxGeometry(.25,.8,.3),0x1b2230,x*2,1.55,0)}
+const npcs=[];for(let i=0;i<5;i++){let g=new THREE.Group();g.position.set((i%2?1:-1)*10,-0,-15-i*12);scene.add(g);let b=new THREE.Mesh(new THREE.BoxGeometry(.7,1,.4),material([0x3878aa,0x9a5c35,0x4d875a][i%3]));b.position.y=1.5;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),material(0xd7a47c));h.position.y=2.2;g.add(h);npcs.push({g,z:g.position.z})}
+let yaw=0,pitch=0,keys={},third=true,locked=false;renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.002;pitch=Math.max(-.6,Math.min(.5,pitch-e.movementY*.002))}});
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')alert('Interaction : approche un monument ou un habitant. Les dialogues arrivent dans une prochaine version !')});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#cam').onclick=()=>{third=!third;document.querySelector('#cam').textContent='Caméra : '+(third?'3e':'1re')+' personne'};
+const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),f=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new THREE.Vector3(f.z,0,-f.x),v=new THREE.Vector3();if(keys.w||keys.z)v.add(f.clone().negate());if(keys.s)v.add(f);if(keys.a||keys.q)v.add(r.clone().negate());if(keys.d)v.add(r);if(v.lengthSq()){v.normalize().multiplyScalar(dt*(keys.shift?12:7));player.position.add(v);player.rotation.y=Math.atan2(v.x,v.z)}npcs.forEach(n=>n.g.position.z=n.z+Math.sin(clock.elapsedTime*.6+n.z)*2);let t=player.position.clone().add(new THREE.Vector3(0,1.6,0));if(third){camera.position.lerp(t.clone().add(new THREE.Vector3(Math.sin(yaw)*6,3,Math.cos(yaw)*6)),.12);camera.lookAt(t)}else{camera.position.copy(t);camera.lookAt(t.clone().add(new THREE.Vector3(-Math.sin(yaw),pitch,-Math.cos(yaw))))}renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
