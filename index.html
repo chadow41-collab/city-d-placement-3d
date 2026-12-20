@@ -1,32 +1,78 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VILLE 3D</title>
-<style>body{margin:0;overflow:hidden;font:14px system-ui;color:white}#hud{position:fixed;top:12px;left:12px;background:#101827dd;padding:12px;border-radius:10px;z-index:2}button{padding:7px 10px;border:0;border-radius:6px;background:#2563eb;color:white}</style></head>
-<body><div id="hud"><b>VILLE 3D — Prototype</b><p>ZQSD/WASD : bouger · Souris : regarder · Maj : courir · E : interagir</p><button id="cam">Caméra : 3e personne</button></div>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VILLE 3D — Explorer</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc8df;color:#fff;font:14px system-ui,Arial}canvas{display:block}
+#hud{position:fixed;z-index:5;left:16px;top:16px;padding:14px 16px;max-width:320px;border:1px solid #fff3;border-radius:15px;background:#101b2bd9;backdrop-filter:blur(12px);box-shadow:0 12px 40px #0004}
+.brand{font-size:10px;letter-spacing:.22em;color:#e8c17c;font-weight:800}.name{font-size:22px;font-weight:850;margin:3px 0}.sub{color:#d5e0e9;font-size:12px;line-height:1.45}
+#zone{position:fixed;right:16px;top:16px;z-index:5;border:1px solid #fff3;border-radius:30px;background:#101b2bd9;padding:9px 13px}
+#help{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:5;padding:10px 15px;border:1px solid #fff3;border-radius:12px;background:#101b2bd9;white-space:nowrap;font-size:12px}
+#toast{position:fixed;bottom:65px;left:50%;transform:translateX(-50%);z-index:7;border:1px solid #fff4;border-radius:12px;background:#101b2bf0;padding:10px 15px;opacity:0;transition:.2s}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#111b26;transition:opacity .4s}
+#loadBox{text-align:center}#spin{width:38px;height:38px;border:3px solid #ffffff35;border-top-color:#e8c17c;border-radius:50%;animation:s 1s linear infinite;margin:0 auto 15px}@keyframes s{to{transform:rotate(360deg)}}
+#err{display:none;max-width:500px;padding:22px;border-radius:12px;background:#321f22;border:1px solid #ff8a8a;margin:15px;line-height:1.5}
+#dialog{display:none;position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid #fff4;border-radius:16px;background:#0c1726f5;box-shadow:0 20px 70px #0009}#dialog h2{margin:0 0 8px}#dialog p{line-height:1.55;color:#d9e3eb;margin:0}button{border:0;border-radius:8px;background:#bb8d51;color:white;padding:9px 14px;margin-top:12px;cursor:pointer}
+@media(max-width:600px){#help{white-space:normal;width:94%;text-align:center;font-size:10px}#zone{top:auto;bottom:72px;right:12px}#hud{max-width:270px}.sub{font-size:11px}}
+</style></head>
+<body>
+<div id="load"><div id="loadBox"><div id="spin"></div><b>VILLE 3D</b><div style="font-size:12px;color:#b9c5d0;margin-top:6px">Chargement du monde…</div><div id="err"></div></div></div>
+<div id="hud"><div class="brand">OPEN WORLD · EXPLORATION</div><div class="name">VILLE 3D</div><div class="sub">Explore le centre historique, les quartiers modernes et la campagne. Clique dans le monde pour jouer.</div></div>
+<div id="zone">📍 Centre-ville</div><div id="toast"></div><div id="help">ZQSD / WASD : bouger · Souris : regarder · Maj : courir · E : interagir · Échap : libérer la souris</div>
+<div id="dialog"><h2 id="dtitle"></h2><p id="dtext"></p><button id="close">Continuer</button></div>
+<script>
+setTimeout(()=>{if(!window.__VILLE3D_READY){const e=document.getElementById('err');e.style.display='block';e.innerHTML='Le moteur 3D ne répond pas. Vérifie ta connexion Internet, puis recharge la page avec Ctrl + F5. Si le problème continue, essaie Chrome ou Edge.';document.getElementById('spin').style.display='none'}},12000);
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9e8);scene.fog=new THREE.Fog(0x86b9e8,90,260);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x596044,2));const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-30,60,30);sun.castShadow=true;scene.add(sun);
-const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
-function box(x,y,z,w,h,d,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-function cyl(x,y,z,r1,r2,h,c,n=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),material(c));o.position.set(x,y,z);scene.add(o);return o}
-box(0,-.7,0,300,1,300,0x5d9849);box(0,-.1,0,16,.2,240,0x343a40);
-for(let z=-110;z<120;z+=10){box(0,.02,z,.2,.04,4,0xe5d9b8);for(let s of [-1,1]){box(s*24,8+(z%3)*1.5,z,9,16+(Math.abs(z)%20),9,0x9baeb7);}}
-for(let i=0;i<36;i++){let x=-55-Math.random()*55,z=-100+Math.random()*200;cyl(x,1,z,.25,.35,2,0x65452c);const crown=new THREE.Mesh(new THREE.SphereGeometry(2,10,8),material(0x3f7b42));crown.position.set(x,3,z);scene.add(crown)}
-function monument(x,z,type){const m=material(0xc5b393);if(type==='tour'){for(let a=0;a<4;a++)cyl(x+(a%2?2:-2),8,z+(a>1?2:-2),.12,.22,16,0x554b3c);for(let y of [2,6,11,15])box(x,y,z, y===2?5:3,.2,y===2?5:3,0x554b3c)}else if(type==='arc'){box(x-3,4,z,1.3,8,5,0xc5b393);box(x+3,4,z,1.3,8,5,0xc5b393);box(x,8,z,7,1.2,5,0xc5b393);box(x,1,z,7,1,5,0xc5b393)}else{for(let i=0;i<20;i++){let a=i*Math.PI/10;box(x+Math.cos(a)*6,2,z+Math.sin(a)*6,1.4,4,1.4,0xbca987)}}}
-monument(0,-90,'tour');monument(22,-82,'arc');monument(-20,-70,'colisee');
-function house(x,z){box(x,2,z,8,4,7,0xd7c5a5);let r=new THREE.Mesh(new THREE.ConeGeometry(6,3,4),material(0x594a42));r.position.set(x,5,z);r.rotation.y=Math.PI/4;scene.add(r);box(x,1,z+3.6,1,2,.15,0x6c4a34)}
-for(let i=0;i<10;i++)house(-45-(i%3)*12,-60+Math.floor(i/3)*35);
-const player=new THREE.Group();scene.add(player);player.position.set(0,0,15);
-function p(g,c,x,y,z){const o=new THREE.Mesh(g,material(c));o.position.set(x,y,z);player.add(o)}
-p(new THREE.BoxGeometry(.8,1.1,.4),0x1b2230,0,1.5,0);p(new THREE.SphereGeometry(.38,12,10),0xd6a47d,0,2.35,0);p(new THREE.SphereGeometry(.4,12,8),0x92979d,0,2.6,0);
-for(let x of [-.22,.22]){p(new THREE.BoxGeometry(.3,.9,.35),0x151923,x, .5,0);p(new THREE.BoxGeometry(.25,.8,.3),0x1b2230,x*2,1.55,0)}
-const npcs=[];for(let i=0;i<5;i++){let g=new THREE.Group();g.position.set((i%2?1:-1)*10,-0,-15-i*12);scene.add(g);let b=new THREE.Mesh(new THREE.BoxGeometry(.7,1,.4),material([0x3878aa,0x9a5c35,0x4d875a][i%3]));b.position.y=1.5;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),material(0xd7a47c));h.position.y=2.2;g.add(h);npcs.push({g,z:g.position.z})}
-let yaw=0,pitch=0,keys={},third=true,locked=false;renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.002;pitch=Math.max(-.6,Math.min(.5,pitch-e.movementY*.002))}});
-document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')alert('Interaction : approche un monument ou un habitant. Les dialogues arrivent dans une prochaine version !')});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelector('#cam').onclick=()=>{third=!third;document.querySelector('#cam').textContent='Caméra : '+(third?'3e':'1re')+' personne'};
-const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),f=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new THREE.Vector3(f.z,0,-f.x),v=new THREE.Vector3();if(keys.w||keys.z)v.add(f.clone().negate());if(keys.s)v.add(f);if(keys.a||keys.q)v.add(r.clone().negate());if(keys.d)v.add(r);if(v.lengthSq()){v.normalize().multiplyScalar(dt*(keys.shift?12:7));player.position.add(v);player.rotation.y=Math.atan2(v.x,v.z)}npcs.forEach(n=>n.g.position.z=n.z+Math.sin(clock.elapsedTime*.6+n.z)*2);let t=player.position.clone().add(new THREE.Vector3(0,1.6,0));if(third){camera.position.lerp(t.clone().add(new THREE.Vector3(Math.sin(yaw)*6,3,Math.cos(yaw)*6)),.12);camera.lookAt(t)}else{camera.position.copy(t);camera.lookAt(t.clone().add(new THREE.Vector3(-Math.sin(yaw),pitch,-Math.cos(yaw))))}renderer.render(scene,camera)}loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const loading=document.getElementById('load');
+const showError=(e)=>{document.getElementById('spin').style.display='none';const box=document.getElementById('err');box.style.display='block';box.textContent='Impossible de charger le moteur 3D : '+(e?.message||e)+' — vérifie ta connexion puis actualise avec Ctrl + F5.'};
+try{
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc6df);scene.fog=new THREE.Fog(0x9fc6df,95,260);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9f3ff,0x596347,1.7));const sun=new THREE.DirectionalLight(0xffe6c6,2.7);sun.position.set(-65,95,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-130;sun.shadow.camera.right=130;sun.shadow.camera.top=130;sun.shadow.camera.bottom=-130;scene.add(sun);
+const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=mat(0x64874f),road=mat(0x30363a),side=mat(0xb9b5a8),stone=mat(0xc8b99c),trim=mat(0x8e795f),roof=mat(0x57473e),glass=mat(0x5d8799,.25,.25),dark=mat(0x242a30,.42,.45),wood=mat(0x775438),leaf=mat(0x437a43),gold=mat(0xc39a5c,.35,.5),skin=mat(0xd7a47f),silver=mat(0x9ca5ad),black=mat(0x171c24);
+function add(g,m,x=0,y=0,z=0,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(x,y,z,w,h,d,m,parent=scene){return add(new THREE.BoxGeometry(w,h,d),m,x,y,z,parent)}
+function cyl(x,y,z,rt,rb,h,m,n=16,parent=scene){return add(new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z,parent)}
+function line(a,b,r,m,parent=scene){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const o=add(new THREE.CylinderGeometry(r,r,v.length(),8),m,...A.clone().add(B).multiplyScalar(.5).toArray(),parent);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o}
+box(0,-.8,0,350,1,350,grass);box(0,-.29,0,18,.2,300,road);box(-11,-.26,0,3,.3,300,side);box(11,-.26,0,3,.3,300,side);box(0,-.29,-22,240,.2,15,road);box(0,-.25,-31,240,.3,2,side);
+for(let z=-145;z<150;z+=12)box(0,-.17,z,.18,.025,4,mat(0xe5dcc7));
+for(let x=-110;x<120;x+=12)box(x,-.17,-22,4,.025,.18,mat(0xe5dcc7));
+function tree(x,z,s=1){cyl(x,1*s,z,.22*s,.32*s,2*s,wood,10);for(let i=0;i<5;i++){const f=add(new THREE.IcosahedronGeometry(1.05*s,1),leaf,x+(Math.random()-.5)*1.3*s,2.8*s+Math.random()*.7*s,z+(Math.random()-.5)*1.3*s);f.scale.y=1.1}}
+function lamp(x,z){cyl(x,2,z,.08,.11,4,dark,12);line([x,4,z],[x+.6,4.5,z],.07,dark);const l=add(new THREE.SphereGeometry(.18,12,8),mat(0xffd18a,.35,0,{emissive:0xffa43a,emissiveIntensity:1.1}),x+.65,4.42,z);const p=new THREE.PointLight(0xffc77d,.25,9);p.position.copy(l.position);scene.add(p)}
+for(let s of [-1,1])for(let z=-140;z<145;z+=23){tree(s*14,z,.9);lamp(s*8,z+5)}
+function building(x,z,w,h,d,c){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const wall=mat(c);box(0,h/2,0,w,h,d,wall,g);box(0,h+.15,0,w+.45,.3,d+.45,trim,g);box(0,.35,0,w+.25,.7,d+.25,mat(0x918a7f),g);
+for(let y=2.2;y<h-1;y+=3.1){for(let xx=-w/2+1.15;xx<w/2-.6;xx+=2.9){box(xx,y,d/2+.03,1.35,1.75,.09,glass,g);box(xx,y,d/2+.1,1.55,.09,.13,trim,g);box(xx,y+0.9,d/2+.11,1.55,.08,.13,trim,g);box(xx,y,d/2+.12,.07,1.75,.1,trim,g);}}
+for(let i=0;i<Math.floor(w/4);i++)box(-w/2+2+i*4,h+.5,0,.8,.6,.8,dark,g);return g}
+let bi=0;for(let z=-120;z<115;z+=26){for(let s of [-1,1]){const w=10+(bi%3)*2.5,h=13+(bi*7%34),d=11+(bi%2)*3;building(s*(21+(bi%2)*2),z,w,h,d,[0xb9b4a9,0x9aabb1,0xb7a891,0x88969c][bi%4]);bi++}}
+function house(x,z,col=0xd9c7aa){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(0,2,0,9,4,8,mat(col),g);const r=add(new THREE.ConeGeometry(6.7,3.2,4),roof,0,5.55,0,g);r.rotation.y=Math.PI/4;box(0,1.1,4.1,1,2.2,.12,wood,g);for(let xx of [-2.7,2.7])box(xx,2.5,4.1,1.35,1.35,.15,glass,g)}
+for(let i=0;i<12;i++){house(-52-(i%3)*13,-98+Math.floor(i/3)*40,[0xd6c4a6,0xcab89a,0xe0d4bd][i%3]);tree(-42-(i%3)*13,-91+Math.floor(i/3)*40,.85)}
+function eiffel(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const iron=mat(0x5b5144,.45,.6);const feet=[[-4,.2,-4],[4,.2,-4],[-4,.2,4],[4,.2,4]];for(let f of feet)line(f,[f[0]*.15,21,f[2]*.15],.22,iron,g);for(let y of [2,6,11,16,20]){const w=5-y*.2;box(0,y,0,w,.3,w,iron,g)}cyl(0,22,0,.12,.25,3,iron,10,g);box(0,.2,0,12,.4,12,stone,g)}
+function arch(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let s of [-1,1]){box(s*4,4,0,2.3,8,6,stone,g);box(s*4,7.8,0,2.9,.45,6.6,trim,g)}box(0,8.2,0,10.5,1.2,6.5,stone,g);box(0,.5,0,11,.5,7,trim,g);box(0,4,0,1,5,6,mat(0x62584d),g)}
+function colosseum(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let lev=0;lev<3;lev++){const rad=7.8-lev*.35,y=1.7+lev*2.35;for(let i=0;i<28;i++){const a=i*Math.PI*2/28,xx=Math.cos(a)*rad,zz=Math.sin(a)*rad;const p=box(xx,y,zz,1.35,1.85,1.1,stone,g);p.rotation.y=-a}const ring=add(new THREE.TorusGeometry(rad,.2,8,64),trim,0,y+1.2,0,g);ring.rotation.x=Math.PI/2}}
+function towerPisa(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const body=new THREE.Group();body.rotation.z=-.12;g.add(body);for(let lev=0;lev<6;lev++){const y=1+lev*1.6; cyl(0,y,0,2.5-lev*.07,2.5-lev*.07,1.05,stone,24,body);for(let i=0;i<12;i++){const a=i*Math.PI/6; cyl(Math.cos(a)*2.5,y+.5,Math.sin(a)*2.5,.18,.18,.85,trim,8,body)}}}
+eiffel(0,-92);arch(23,-85);towerPisa(-22,-81);colosseum(-1,-61);
+function bench(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(0,1,0,2,.16,.55,wood,g);box(0,1.55,-.23,2,.9,.13,wood,g);for(let s of [-.7,.7])box(s,.55,0,.12,1,.12,dark,g)}
+bench(-14,7);bench(14,38);
+box(-115,-.35,0,20,.14,310,mat(0x3f83a0));for(let i=0;i<10;i++)tree(-98-i*4,-125+i*26,.7);
+for(let i=0;i<6;i++)box(-148,-.32,-100+i*36,25,.1,30,mat([0x969451,0x8b9b52,0xa18f55][i%3]));
+function avatar(x,z,shirt,hairCol){const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);const body=new THREE.Group();root.add(body);function part(g,m,a,b,c){return add(g,m,a,b,c,body)}part(new THREE.BoxGeometry(.78,1.02,.42),mat(shirt),0,1.5,0);part(new THREE.SphereGeometry(.34,20,16),skin,0,2.3,0);part(new THREE.SphereGeometry(.37,18,12),mat(hairCol),0,2.55,0).scale.set(1.1,.7,1.1);
+for(let s of [-1,1]){part(new THREE.BoxGeometry(.27,.85,.32),mat(0x171c24),s*.23,.52,0);part(new THREE.BoxGeometry(.27,.9,.3),mat(shirt),s*.52,1.55,0);part(new THREE.BoxGeometry(.32,.16,.5),dark,s*.23,.08,.05)}
+return {root,body}}
+const player=avatar(0,18,0x20232b,0x9da5ad);
+const npcs=[avatar(7,4,0x3e77a2,0x4a382c),avatar(-9,-7,0x8b553b,0x342f2d),avatar(19,-38,0x527b54,0x57402d),avatar(-75,12,0x7d5f9a,0x362b25),avatar(-118,-60,0xb07d3f,0x66513b)];
+const items=[{p:new THREE.Vector3(0,0,-92),n:'Tour Eiffel',t:'La tour Eiffel domine le quartier des monuments.'},{p:new THREE.Vector3(23,0,-85),n:'Arc de Triomphe',t:'Un monument monumental au cœur de la place.'},{p:new THREE.Vector3(-22,0,-81),n:'Tour penchée',t:'Observe son inclinaison depuis la place.'},{p:new THREE.Vector3(-1,0,-61),n:'Colisée',t:'Explore cet amphithéâtre antique.'},...npcs.map((n,i)=>({p:n.root.position,n:['Alex','Camille','Noah','Léa','Louis'][i],t:'Bonjour ! Bienvenue dans notre ville. Le centre est au nord et la campagne à l’ouest.',npc:true}))];
+function say(t,b){document.getElementById('dtitle').textContent=t;document.getElementById('dtext').textContent=b;document.getElementById('dialog').style.display='block';document.exitPointerLock?.()}
+document.getElementById('close').onclick=()=>document.getElementById('dialog').style.display='none';
+let yaw=0,pitch=-.12,keys={},locked=false,near=null;renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0017,-.6,.4)}});document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'&&near)say(near.n,near.t)});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.035),forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=new THREE.Vector3();if(keys.w||keys.z||keys.arrowup)v.add(forward);if(keys.s||keys.arrowdown)v.sub(forward);if(keys.a||keys.q||keys.arrowleft)v.sub(right);if(keys.d||keys.arrowright)v.add(right);if(v.lengthSq()){v.normalize();player.root.position.addScaledVector(v,dt*(keys.shift?10:6));player.root.rotation.y=Math.atan2(-v.x,-v.z)}player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-165,85);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-155,155);
+let best=999;near=null;for(const it of items){const d=player.root.position.distanceTo(it.p);if(d<7&&d<best){best=d;near=it}}
+const toast=document.getElementById('toast');toast.style.opacity=near?'1':'0';toast.textContent=near?'[E] '+(near.npc?'Parler à ':'Visiter ')+near.n:'';
+const px=player.root.position.x,pz=player.root.position.z;document.getElementById('zone').textContent=px< -65?'🌾 Campagne':pz< -48?'🏛️ Quartier historique':pz>30?'🌳 Parc municipal':'📍 Centre-ville';
+const target=player.root.position.clone().add(new THREE.Vector3(0,1.65,0));camera.position.lerp(target.clone().add(new THREE.Vector3(Math.sin(yaw)*6,3,Math.cos(yaw)*6)),.14);camera.lookAt(target);
+renderer.render(scene,camera)}
+camera.position.set(0,4,27);frame();window.__VILLE3D_READY=true;loading.style.opacity=0;setTimeout(()=>loading.remove(),450);
+}catch(e){console.error(e);showError(e)}
+addEventListener('resize',()=>{if(window.__VILLE3D_READY){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
 </script></body></html>
